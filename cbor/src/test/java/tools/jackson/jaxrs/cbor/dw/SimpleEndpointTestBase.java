@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public abstract class SimpleEndpointTestBase extends ResourceTestBase
 {
-    final static int TEST_PORT = 6011;
+    final static int TEST_PORT = 6111;
     
     static class Point {
         public int x, y;
