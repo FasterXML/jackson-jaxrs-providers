@@ -10,10 +10,11 @@ on:
     - "README.md"
     - "release-notes/*"
 
-# Cancel superseded PR runs (but never in-flight branch builds, which may deploy snapshots)
+# Cancel superseded PR runs. Branch pushes get a unique group (run id) so they are
+# never queued, replaced or cancelled (they may deploy snapshots).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -42,9 +43,8 @@ jobs:
         # gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }} # Value of the GPG private key to import
         # gpg-passphrase: MAVEN_GPG_PASSPHRASE # env variable for GPG private key passphrase
     - name: Build
-      # -T1C: format modules build in parallel (each uses its own test port)
       # jacoco.skip: coverage reports are not consumed by CI
-      run: ./mvnw -B -q -ff -ntp -T1C -Djacoco.skip=true verify
+      run: ./mvnw -B -q -ff -ntp -Djacoco.skip=true verify
     - name: Extract project Maven version
       id: projectVersion
       if: ${{ matrix.snapshot && github.event_name != 'pull_request' }}

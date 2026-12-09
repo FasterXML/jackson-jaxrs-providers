@@ -28,4 +28,4 @@ jobs:
         java-version: ${{ matrix.java_version }}
         cache: 'maven'
     - name: Build and test
-      run: ./mvnw -B -ff -ntp -T1C -Djacoco.skip=true clean verify
+      run: ./mvnw -B -ff -ntp -Djacoco.skip=true clean verify
