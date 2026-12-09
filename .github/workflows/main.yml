@@ -30,12 +30,27 @@ jobs:
       JAVA_OPTS: "-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Cache key month
+      id: month
+      run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+    # Replaces setup-java's `cache: maven`, which restores only on an exact pom-hash
+    # match: so every version bump, and every branch without an entry of its own,
+    # started from an empty repository. `restore-keys` falls back to the newest entry
+    # (other branches may read the default branch's). The month in the key starts a
+    # fresh entry monthly, so artifacts no longer used do not pile up.
+    - name: Cache Maven repository
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+        restore-keys: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-
     - name: Set up JDK
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         distribution: 'temurin'
         java-version: ${{ matrix.java_version }}
-        cache: 'maven'
         server-id: central-snapshots
         server-username-env-var: CI_DEPLOY_USERNAME
         server-password-env-var: CI_DEPLOY_PASSWORD
