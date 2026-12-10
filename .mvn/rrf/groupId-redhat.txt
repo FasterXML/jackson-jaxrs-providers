@@ -1,0 +1,3 @@
+# Remote repository filter: allowed groupIds for repository 'redhat' (declared by a
+# transitive dependency's pom). None: everything needed is on Maven Central, and
+# lookups there could hang builds (JBoss repo stalls on HTTP/1.1 requests, Dec 2026).
