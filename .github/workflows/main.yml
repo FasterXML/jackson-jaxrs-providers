@@ -38,8 +38,9 @@ jobs:
     # started from an empty repository. `restore-keys` falls back to the newest entry
     # (other branches may read the default branch's). The month in the key starts a
     # fresh entry monthly, so artifacts no longer used do not pile up.
-    - name: Cache Maven repository
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    - name: Restore Maven cache
+      id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.m2/repository
@@ -65,7 +66,8 @@ jobs:
         # gpg-passphrase: MAVEN_GPG_PASSPHRASE # env variable for GPG private key passphrase
     - name: Build
       # jacoco.skip: coverage reports are not consumed by CI
-      run: ./mvnw -B -q -ff -ntp -Djacoco.skip=true verify
+      # cyclonedx.skip: the SBOM is only published by "Deploy snapshot", which builds it
+      run: ./mvnw -B -q -ff -ntp -Djacoco.skip=true -Dcyclonedx.skip=true verify
     - name: Extract project Maven version
       id: projectVersion
       if: ${{ matrix.snapshot && github.event_name != 'pull_request' }}
@@ -77,3 +79,13 @@ jobs:
         CI_DEPLOY_PASSWORD: ${{ secrets.CENTRAL_DEPLOY_PASSWORD }}
         # MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
       run: ./mvnw -B -q -ff -DskipTests -ntp source:jar deploy
+    # Saved only by the snapshot job, after "Deploy snapshot": so a new entry also
+    # holds the deploy plugins (otherwise the first job to finish would save it).
+    - name: Save Maven cache
+      if: ${{ matrix.snapshot && steps.cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: ${{ steps.cache.outputs.cache-primary-key }}

@@ -10,13 +10,15 @@ permissions:
 
 jobs:
   build:
-    runs-on: 'ubuntu-22.04'
+    runs-on: 'ubuntu-latest'
     strategy:
       fail-fast: false
       matrix:
         java_version: ['17', '21']
     env:
       JAVA_OPTS: "-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
+    # Fail a stuck build instead of holding a runner for the 6-hour default
+    timeout-minutes: 15
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -24,9 +26,9 @@ jobs:
     - name: Cache key month
       id: month
       run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
-    # Same cache as `main.yml` (see there): 3.x builds share one entry.
-    - name: Cache Maven repository
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    # Same cache entry as `main.yml` (see there), which alone saves it.
+    - name: Restore Maven cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.m2/repository
@@ -42,4 +44,4 @@ jobs:
         distribution: 'temurin'
         java-version: ${{ matrix.java_version }}
     - name: Build and test
-      run: ./mvnw -B -ff -ntp -Djacoco.skip=true clean verify
+      run: ./mvnw -B -ff -ntp -Djacoco.skip=true -Dcyclonedx.skip=true clean verify
