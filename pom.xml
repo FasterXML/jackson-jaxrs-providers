@@ -192,3 +192,4 @@ https://stackoverflow.com/questions/44088493/jersey-stopped-working-with-injecti
     </pluginManagement>
   </build>
 </project>
+<!-- temporary: CI cache fallback test, do not merge -->
