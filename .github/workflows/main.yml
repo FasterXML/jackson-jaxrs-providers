@@ -23,12 +23,33 @@ jobs:
       JAVA_OPTS: "-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
     steps:
     - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+    - name: Cache key month
+      id: month
+      run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+    # Replaces setup-java's `cache: maven`, which restores only on an exact pom-hash
+    # match: so every version bump, and every branch without an entry of its own,
+    # started from an empty repository. `restore-keys` falls back to the newest entry
+    # (other branches may read the default branch's). The month in the key starts a
+    # fresh entry monthly, so artifacts no longer used do not pile up.
+    - name: Cache Maven repository
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+        restore-keys: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-
+    # Jackson snapshots change with nearly every upstream push, so caching them saves
+    # little; and if snapshot metadata cannot be fetched (e.g. Central 503), Maven
+    # silently falls back to the cached, possibly weeks-old jar. Without them, such an
+    # outage fails resolution instead of testing against stale code.
+    - name: Remove cached Jackson snapshots
+      run: find ~/.m2/repository/tools/jackson ~/.m2/repository/com/fasterxml/jackson -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} + 2>/dev/null || true
     - name: Set up JDK
       uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
       with:
         distribution: 'temurin'
         java-version: ${{ matrix.java_version }}
-        cache: 'maven'
         server-id: central-snapshots
         server-username-env-var: CI_DEPLOY_USERNAME
         server-password-env-var: CI_DEPLOY_PASSWORD
