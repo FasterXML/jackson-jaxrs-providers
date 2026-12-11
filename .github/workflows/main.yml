@@ -68,7 +68,7 @@ jobs:
         # gpg-passphrase: MAVEN_GPG_PASSPHRASE # env variable for GPG private key passphrase
     - name: Build
       # jacoco.skip: coverage reports are not consumed by CI
-      # cyclonedx.skip: the SBOM is only published by "Deploy snapshot", which builds it
+      # cyclonedx.skip: SBOMs are not needed for snapshots (releases are built separately)
       run: ./mvnw -B -q -ff -ntp -Djacoco.skip=true -Dcyclonedx.skip=true verify
     - name: Extract project Maven version
       id: projectVersion
@@ -80,7 +80,7 @@ jobs:
         CI_DEPLOY_USERNAME: ${{ secrets.CENTRAL_DEPLOY_USERNAME }}
         CI_DEPLOY_PASSWORD: ${{ secrets.CENTRAL_DEPLOY_PASSWORD }}
         # MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
-      run: ./mvnw -B -q -ff -DskipTests -ntp source:jar deploy
+      run: ./mvnw -B -q -ff -DskipTests -ntp -Dcyclonedx.skip=true source:jar deploy
     # Saved only by the snapshot job, after "Deploy snapshot": so a new entry also
     # holds the deploy plugins (otherwise the first job to finish would save it).
     - name: Save Maven cache
